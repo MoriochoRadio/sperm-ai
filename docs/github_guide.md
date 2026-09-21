@@ -77,9 +77,15 @@ git push -u origin main
 대신 아래 방법을 사용해요:
 
 ### 방법 1: 다운로드 링크 README에 명시 (권장)
-README.md에 이미 데이터셋 출처가 명시되어 있어요:
-- VISEM-Tracking: https://zenodo.org/record/7293726
-- VISEM: https://datasets.simula.no/visem/
+README.md의 "사용 데이터셋 > 다운로드 출처"에 3종 전부 명시되어 있어요:
+- VISEM-Tracking: https://zenodo.org/record/7293726 (CC BY 4.0)
+- VISEM: https://datasets.simula.no/visem/ (제공처 약관 준수)
+- MHSMA: https://github.com/soroushj/mhsma-dataset (CC BY-NC-SA 4.0, 비영리)
+
+MHSMA는 저장소의 master 브랜치를 zip으로 받아 `data/raw/mhsma-dataset-master/`에
+해제한 형태예요. VISEM 2종은 인체 유래 의료 연구 데이터셋이라 재취득 시
+접근 요청·이용 동의가 필요할 수 있으니, 로컬 사본을 지우기 전에 링크 유효성을
+먼저 확인하세요.
 
 ### 방법 2: 모델 가중치 별도 공유 (선택)
 - Google Drive에 업로드 후 링크 공유

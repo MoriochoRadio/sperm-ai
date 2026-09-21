@@ -288,6 +288,30 @@ sperm-ai/
 | VISEM 원본 | 85명 | 회귀 모델 학습 | 영상 + 운동성 CSV |
 | MHSMA | 235명 (1,540장) | 형태 모델 학습 | 4부위 정상/비정상 레이블 |
 
+### 다운로드 출처
+
+데이터셋은 용량 문제로 Git에 포함되지 않습니다. 아래에서 직접 받아 `data/raw/` 하위에 배치하세요.
+
+| 데이터셋 | 출처 | 라이선스 |
+|---|---|---|
+| VISEM-Tracking | https://zenodo.org/record/7293726 | CC BY 4.0 |
+| VISEM 원본 | https://datasets.simula.no/visem/ | 제공처 약관 준수 |
+| MHSMA | https://github.com/soroushj/mhsma-dataset | CC BY-NC-SA 4.0 |
+
+배치 후 디렉터리 구조:
+
+```
+data/raw/
+├── VISEM/visem/visem-dataset/   # videos/*.avi + *.csv
+├── VISEM-Tracking/              # visem-extracted-30s-... + *.csv
+└── mhsma-dataset-master/        # GitHub master 브랜치 zip 해제본
+```
+
+> **주의**
+> - VISEM / VISEM-Tracking은 인체 유래 의료 연구 데이터셋입니다. 제공처에 따라 접근 요청·이용 동의 절차가 필요할 수 있어 재취득에 시간이 걸릴 수 있습니다.
+> - MHSMA는 **비영리(NC)** 라이선스입니다. 본 저장소 코드는 MIT이지만, MHSMA로 학습한 산출물은 상업적으로 이용할 수 없습니다.
+> - MHSMA는 HSMA-DS(Ghasemian et al., 2015, doi:10.1016/j.cmpb.2015.08.013)에 기반한 파생 데이터셋입니다.
+
 ---
 
 ## ⚙️ 개발 환경
