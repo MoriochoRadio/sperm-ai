@@ -1,468 +1,135 @@
-# 🔬 AI-CASA: AI 기반 정자 종합 분석 시스템
+<img src="docs/readme/banner.png" width="100%" alt="sperm-ai — AI-CASA 정자 현미경 영상 종합 분석. 1인 개인 연구, 2026년 4~5월, KKITS 2026 제1저자 논문, 팀 프로젝트 SEED의 바탕. 영상 정규화 뒤 검출 99.3% 유지, 실제 현미경 영상 정상 판정 0.5%에서 16.3%로, 운동성 오차 6.9%p">
 
-**🌐 Language:** **한국어** | [English](README.en.md)
+<div align="center">
 
-> 정자 현미경 영상을 입력받아 **운동성 · 운동 패턴 · 형태**를 자동 분석하고
-> WHO 기준 기반 설명형 결과를 출력하는 병원 전 단계 보조 분석 시스템
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.6-EE4C2C?logo=pytorch&logoColor=white) ![YOLO11](https://img.shields.io/badge/YOLO11-ByteTrack-111F68) ![Flask](https://img.shields.io/badge/Flask-웹_데모-000000?logo=flask&logoColor=white) ![Paper](https://img.shields.io/badge/논문-KKITS_2026_제1저자-555555)
 
-[![Python](https://img.shields.io/badge/Python-3.10-blue)](https://python.org)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-orange)](https://pytorch.org)
-[![YOLO](https://img.shields.io/badge/YOLO-11-darkgreen)](https://ultralytics.com)
-[![Flask](https://img.shields.io/badge/Flask-3.0-black)](https://flask.palletsprojects.com)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-5%20Complete-brightgreen)]()
-[![Demo](https://img.shields.io/badge/Demo-Live-2DD4BF)]()
-[![Version](https://img.shields.io/badge/Version-v1.4.0-blueviolet)]()
-[![Paper](https://img.shields.io/badge/Paper-KKITS%202026-b31b1b)]()
+**한국어** | [English](README.en.md)
 
----
+</div>
 
-## 📌 프로젝트 소개
+> [!IMPORTANT]
+> 혼자 진행한 개인 연구입니다. 의학적 진단 도구가 아니라 병원에 가기 전 참고용 보조 분석이며, 공개 데이터로만 학습하고 확인했습니다. 학습한 모델 파일은 저장소에 없습니다.
 
-이 프로젝트는 **정자 현미경 영상** 하나만 있으면:
+## 한눈에 보기
 
-1. **YOLO11** 로 정자를 프레임별 자동 탐지
-2. **ByteTrack** 으로 정자 이동 경로 추적
-3. **앙상블 회귀 모델** 로 운동성 수치 예측
-4. **CASA 키네마틱** (VCL, VSL, VAP, LIN, STR, WOB, ALH) 계산
-5. **EfficientNet-B3** 로 정자 형태 분류 (머리/첨체/공포/꼬리)
-6. **WHO 6판 기준** 으로 종합 해석 및 설명형 보고서 출력
-7. **Flask 웹 데모** 로 누구나 영상 업로드 후 인터랙티브 결과 확인
+<table>
+<tr><th width="130" align="left">기획 의도</th><td>전용 장비 없이 현미경 영상 하나로 정자의 운동성 · 형태를 분석하고, WHO 기준에 따라 판정 근거와 함께 설명해 주자</td></tr>
+<tr><th align="left">기간 · 인원</th><td>2026.04 ~ 05 · 1인 · 형태 분석 연구는 2026.07 KKITS 학술대회 논문으로 발표 (제1저자)</td></tr>
+<tr><th align="left">기술</th><td>Python · PyTorch · YOLO11 · ByteTrack · EfficientNet-B3 · scikit-learn · OpenCV · Flask</td></tr>
+<tr><th align="left">내 역할</th><td><b>전체 (탐지 · 추적 · 운동성 · 형태 · WHO 해석 · 웹 데모), 형태 분석의 도메인 차이 연구와 논문</b></td></tr>
+<tr><th align="left">주요 결과</th><td>영상 정규화 뒤 검출 <b>99.3% 유지</b> (색 보정을 더하면 71.4%로 떨어짐)<br>실제 현미경 영상의 정상 판정 비율 <b>0.5% → 16.3%</b> (WHO 기준 4% 이상 범위로)<br>운동성 예측 오차 <b>6.9%p</b> — 같은 공개 데이터를 쓴 기존 논문(7.31%p)보다 낮음<br>이 코드를 바탕으로 팀 프로젝트 <a href="https://github.com/MoriochoRadio/seed-project">SEED</a>를 이어 감</td></tr>
+</table>
 
-을 자동으로 수행합니다.
+<p align="center">
+<a href="#1-왜-만들었나">왜 만들었나</a> ·
+<a href="#2-무엇을-하나">무엇을 하나</a> ·
+<a href="#3-어떻게-만들었나">어떻게 만들었나</a> ·
+<a href="#4-결과와-한계">결과와 한계</a> ·
+<a href="#5-리뷰">리뷰</a> ·
+<a href="#코드와-실행">코드와 실행</a>
+</p>
 
-> 🧑‍🔬 **1인 개인 프로젝트**입니다. 이 시스템을 베이스라인으로 구축한 뒤,
-> 형태 분석의 **도메인 적응(domain adaptation)** 부분을 집중적으로 연구하여
-> **학술 논문(KKITS 2026)** 으로 발전시켰습니다. 이후 이 베이스라인은 팀 프로젝트
-> [**SEED**](https://github.com/MoriochoRadio/seed-project)로 이어졌습니다.
-> 연구·논문 내용은 아래 [**연구 성과 및 논문**](#-연구-성과-및-논문) 참고.
+## 1. 왜 만들었나
 
-> ⚠️ 본 시스템은 의학적 진단 도구가 아닙니다. 병원 방문 전 참고용 보조 분석 도구입니다.
+정자 검사에서 운동성을 자동으로 재는 CASA는 전용 장비와 검사 인력이 필요하고, 형태는 따로 검사합니다. 결과도 수치 위주라 검사를 받은 사람이 읽기 어렵습니다.
 
----
-
-## ⚡ AI-CASA의 차별점
-
-기존 CASA 시스템과 비교했을 때 본 시스템의 핵심 가치:
-
-| 항목 | 기존 CASA | **AI-CASA (본 시스템)** |
+| 문제 | 지금은 | 이 프로젝트는 |
 |---|---|---|
-| **장비** | 전용 장비 필요 (수천만 원) | **일반 현미경 영상만 있으면 OK** |
-| **분석 항목** | 운동성 위주 (형태는 별도 검사) | **운동성 + 키네마틱 + 형태 통합** |
-| **인력** | 전문 검사 인력 필요 | **AI 자동 분석** |
-| **결과 해석** | 수치 위주, 해석 어려움 | **일반인용 / 전문가용 토글** |
-| **분석 시간** | 수동 검토 시간 소요 | **즉시 결과 (수분 내)** |
-| **접근성** | 병원·연구실 한정 | **웹 브라우저 어디서나** |
-| **투명성** | 블랙박스 | **AI 신뢰도 + 판정 근거 명시** |
+| **장비** | 전용 CASA 장비가 있어야 함 | 일반 현미경 영상 하나로 분석 |
+| **분석&nbsp;항목** | 운동성 위주, 형태는 따로 검사 | 운동성 · 운동 패턴 · 형태를 한 번에 |
+| **결과&nbsp;읽기** | 수치만 있어 해석이 어려움 | WHO 기준에 따른 판정과 근거를 문장으로, 일반인용 · 전문가용 전환 |
 
----
+## 2. 무엇을 하나
 
-## 🏆 핵심 성과
+영상을 올리면 먼저 화질을 검사해(S ~ F 등급, F는 분석 거부) 사양을 맞춘 뒤, 정자를 찾아 따라가며 운동성과 형태를 분석하고 판정 보고서를 만듭니다.
 
-| 지표 | 본 시스템 | 비교 |
-|---|---|---|
-| 운동성 MAE (5-Fold CV) | **6.9%p** | motilitAI 7.31%p |
-| YOLO11 mAP50 | **0.677** | ~0.65 (YOLOv5l) |
-| 형태 분류 AUC (평균, MHSMA) | **0.727** | — |
-| **VISEM 정상형태율** (도메인 적응) | **0.5% → 16.3%** (32배 ↑) | 논문 기여 |
-| **정규화 후 검출 수 유지율** | **99.3%** | 픽셀 변환 시 −28.6% 회피 |
-| 판정 방향 정확도 | **75~100%** | — |
+<img src="docs/readme/screens.png" width="100%" alt="웹 데모 화면. 왼쪽은 첫 화면(정자 현미경 영상을 AI가 자동으로 분석합니다)과 분석 단계(정자 탐지, 정자 추적, 운동성 분석, 형태 분석, 보고서). 오른쪽은 분석 진행 화면(진행률과 다섯 단계)">
 
-> 운동성 분석은 동일 데이터셋(VISEM)에서 논문 최고 성능을 초과 달성했고,
-> 형태 분석의 **도메인 적응**은 별도 논문(KKITS 2026)으로 정리했습니다.
+보고서에는 종합 판정(정상 · 일부 주의 · 전문의 상담 권고 · 재검사 필요), 운동성 세 구분 비율과 WHO 기준 검토, 운동 패턴 지표 7개(VCL · VSL 등), 형태 4부위 이상 비율, 각 모델의 한계가 들어갑니다.
 
----
+| 쓰는 사람 | 할 수 있는 일 |
+|---|---|
+| **병원에 가기 전 참고하려는 사람** | 일반인용 화면에서 쉬운 말로 된 판정과 근거를 봄 |
+| **검사 · 연구 담당** | 전문가용 화면에서 운동성 수치와 운동 패턴 지표를 봄 |
 
-## 📄 연구 성과 및 논문
+## 3. 어떻게 만들었나
 
-이 프로젝트는 단순 구현에 그치지 않고, **형태 분석의 도메인 갭(domain gap)** 문제를
-집중적으로 연구하여 학술 논문으로 발전시켰습니다.
-
-> **Practical Domain Adaptation for Computer-Aided Sperm Analysis:**
-> **Quality-Aware Video Normalization and Augmentation-Based Morphology Classification**
-> *(컴퓨터 보조 정자 분석을 위한 실용적 도메인 적응: 품질 인식 영상 정규화 및 증강 기반 형태 분류)*
->
-> 김태경, 허용도 · 건양대학교 의료IT공학과
-> *Proceedings of KKITS (Conference on Knowledge Information Technology and Systems)*, Vol. 20, No. 1, 2026
-
-### 🎯 문제 — 학습셋 ↔ 임상 영상의 도메인 갭
-
-형태 분류 모델은 **MHSMA**(염색 위상차 크롭)로 학습되지만, 실제 적용 대상인
-**VISEM**(비염색 현미경 영상)과 시각적 특성이 크게 다릅니다. 벤치마크에서 우수한
-모델(v2, MHSMA AUC 0.800)조차 VISEM에서는 정상형태율 **0.5%** 라는 비현실적 결과를 냈습니다.
-
-### 🧩 기여 1 — 품질 인식 영상 정규화
-
-- 6차원 품질 지표(해상도·프레임률·재생시간·안정성·밝기·선명도)로 영상을 S/A/B/C/F 등급화 (F등급 거부)
-- **사양 통일(640×480·50fps·30s)만** 적용하고, CLAHE·그레이스케일 같은 **픽셀 단위 변환은 배제**
-- 사전학습 YOLO11의 픽셀 분포를 깨뜨리지 않아 검출 수 **99.3% 유지**
-  (CLAHE 적용 시 −28.6%, 그레이스케일 −14.9%의 검출 저하를 회피)
-
-### 🧬 기여 2 — VisemStyleAugment (학습 단계 도메인 증강)
-
-- 학습 시 모션 블러·가우시안 노이즈·저해상도·CLAHE 대비·명암 반전을 확률적으로 적용해 VISEM 스타일을 시뮬레이션
-- Halo 등 단편적 위치 단서를 제거해 모델이 **형태 자체를 학습**하도록 유도, **추론 시 추가 비용 0**
-- VISEM 정상형태율 **0.5% → 16.3% (32배 개선)**, VISEM 참가자 4명 전원 WHO 기준(≥4%) 충족
-
-### 📊 모델 변형 비교 (EfficientNet-B3, MHSMA 1,540장)
-
-| 모델 | 주요 구성 | MHSMA 평균 AUC | VISEM 정상형태율 |
-|---|---|---|---|
-| v1 | BCE Loss | 0.752 | 0.5% |
-| v2 | Focal Loss + WeightedSampler | **0.800** | 0.5% |
-| **v3 (채택)** | v2 + **VisemStyleAugment** | 0.727 | **16.3%** |
-| v4 | v3 + 강한 증강 | 0.714 | 18.2% |
-
-> 벤치마크 점수(v2)가 실제 적용 유효성을 보장하지 않음을 보이고, WHO 기준을 충족하면서
-> 벤치마크 성능이 더 높은 **v3를 최종 채택**했습니다.
-
-### 🔬 시도한 5가지 도메인 적응 기법
-
-의사 라벨링(확증 편향으로 실패) · 기하학적 측정(과대추정으로 실패) · TTA(28.4% 도달하나 추론 11배) ·
-앙상블 v2+v3(v2에 끌려가 0.9%) · **VisemStyleAugment(16.3%, 추가 비용 없이 채택)** —
-향후 CASA 연구를 위한 실용적 시사점으로 문서화했습니다.
-
----
-
-## 🏗️ 시스템 아키텍처
-
-```
-사용자 (브라우저)
-        │
-        │  영상 업로드
-        ▼
-┌─────────────────────────────┐
-│       Flask Web Server      │  app.py
-│       (webapp/routes.py)    │  → API 엔드포인트
-└─────────────────────────────┘
-        │
-        │  백그라운드 분석 (Threading)
-        ▼
-┌─────────────────────────────┐
-│       SpermDetector         │  YOLO11 정자 탐지
-│       (detector.py)         │  → 전체 정자 수 N 추정
-└─────────────────────────────┘
-        │
-        ▼
-┌─────────────────────────────┐
-│       SpermTracker          │  ByteTrack 정자 추적
-│       (tracker.py)          │  → 이동 경로 + CASA 키네마틱
-└─────────────────────────────┘
-        │
-        ├──────────────────────────────────┐
-        ▼                                  ▼
-┌──────────────────────┐     ┌──────────────────────────┐
-│  MotilityAnalyzer    │     │   MorphologyAnalyzer     │
-│  (analyzer.py)       │     │   (morphology.py)        │
-│  Ridge+RF 앙상블      │     │   EfficientNet-B3 v3     │
-│  → 운동성 % 예측      │     │   → 형태 정상/비정상     │
-└──────────────────────┘     └──────────────────────────┘
-        │                                  │
-        └──────────────┬───────────────────┘
-                       ▼
-         ┌─────────────────────────┐
-         │     interpreter.py      │
-         │  WHO 6판 기준 해석       │
-         │  → 판정 + 신뢰도 + 권고  │
-         └─────────────────────────┘
-                       │
-                       ▼
-         📋 인터랙티브 웹 보고서
-         (일반인용 / 전문가용 토글)
+```mermaid
+flowchart LR
+    U[영상 올리기] --> Q[화질 검사 · 사양 통일<br/>S ~ F 등급]
+    Q --> D[정자 탐지<br/>YOLO11]
+    D --> T[정자 추적<br/>ByteTrack]
+    T --> M1[운동성 예측<br/>Ridge + RF]
+    T --> K[운동 패턴 지표 7개<br/>VCL · VSL 등]
+    D --> M2[형태 분류<br/>EfficientNet-B3 + 화질 증강]
+    M1 --> W[WHO 6판 기준 해석<br/>판정 · 근거 · 신뢰도]
+    K --> W
+    M2 --> W
+    W --> R[웹 보고서<br/>일반인용 · 전문가용]
+    classDef mine fill:#FFFFFF,stroke:#C8322B,stroke-width:3px,color:#C8322B
+    classDef plain fill:#FFFFFF,stroke:#9AA0A8,stroke-width:1px,color:#2B3038
+    class Q,M2 mine
+    class U,D,T,M1,K,W,R plain
 ```
 
----
+<p align="center"><sub>모든 단계를 혼자 만들었고, 빨간 굵은 테두리는 논문으로 정리한 두 부분입니다</sub></p>
 
-## 🎨 웹 데모 주요 기능
+### 내가 한 일
 
-### 메인 페이지
-- 영상 드래그 앤 드롭 업로드
-- MP4 / AVI / MOV 형식 지원 (최대 500MB)
-- 분석 파이프라인 5단계 미리보기
+- **모델 세 가지 학습**: 정자 탐지(VISEM-Tracking 20명), 운동성 예측(VISEM 85명 영상 · 운동성 기록), 형태 분류(MHSMA 1,540장)
+- **분석 흐름 연결**: 탐지 · 추적 결과로 운동 패턴 지표를 계산하고, 세 모델의 결과를 WHO 6판 기준으로 묶어 판정과 근거를 만듦
+- **웹 데모**: Flask로 영상 업로드 검증, 백그라운드 분석 작업, 진행 상태 조회 API, 결과 보고서 화면
 
-### 분석 진행 화면
-- 실시간 진행률 + 5단계 시각화
-- 단계별 사용 모델 표시 (YOLO11, ByteTrack, Ridge+RF, EfficientNet-B3, WHO)
-- 평균 30초~3분 소요
+<img src="docs/readme/paper.png" width="100%" alt="논문 결과. 왼쪽: 정규화 뒤 남은 검출 수는 사양 통일만 99.3%, 그레이스케일 추가 85.1%, CLAHE 대비 보정 추가 71.4%. 오른쪽: 형태 모델별 학습 사진 시험 AUC와 실제 영상 정상 판정 비율. v1 0.752와 0.5%, v2 0.800과 0.5%, v3(채택) 0.727과 16.3%, v4 0.714와 18.2%, WHO 기준선 4%">
 
-### 결과 보고서 (핵심)
-- **종합 판정 배너** — 정상 / 일부 주의 / 전문의 상담 권고 / 재검사 필요
-- **모드 토글** — 일반인용(친절한 설명) ↔ 전문가용(수치 중심)
-- **AI 신뢰도 박스** — 각 모델의 검증 결과와 한계점 투명 공개
-- **운동성 분석** — 도넛 차트 + 막대 그래프 + WHO 기준 검토
-- **CASA 키네마틱** — 7가지 파라미터 (속도 + 운동 패턴)
-- **형태 분석** — 4부위(머리/첨체/공포/꼬리) 이상 비율
-- **종합 판정 근거** — 왜 이 판정이 나왔는지 항목별 설명
+<table>
+<tr><th width="70" align="left">상황</th><td>학습용 사진(MHSMA) 시험에서 AUC 0.800으로 가장 좋던 형태 모델이 실제 현미경 영상(VISEM)에서는 정상 판정 비율 <b>0.5%</b>로, 거의 모든 정자를 비정상으로 봤습니다(WHO 기준은 4% 이상).</td></tr>
+<tr><th align="left">한 일</th><td>① 영상은 해상도 · 프레임 · 길이만 맞추고 화면 색은 건드리지 않았습니다. 색을 보정하면 탐지 모델이 배운 화면과 달라져 검출이 줄었기 때문입니다.<br>② 학습 사진을 실제 영상 화질처럼(흐림 · 잡음 · 낮은 해상도 등) 바꿔 다시 학습했습니다. 다섯 가지 방법을 견줬고, 28.4%가 나온 방법은 분석이 11배 느려져 고르지 않았습니다.</td></tr>
+<tr><th align="left">결과</th><td>검출 <b>99.3% 유지</b>, 정상 판정 비율 <b>16.3%</b>(약 32배)로 분석 시간은 늘지 않았습니다. 이 과정을 KKITS 2026 학술대회에서 제1저자 논문으로 발표했습니다.</td></tr>
+</table>
 
-> 🎨 다크 네이비 + 청록 의료 도메인 디자인 / 인쇄 가능
+## 4. 결과와 한계
 
----
+| 항목 | 결과 |
+|---|---|
+| 운동성 | 예측 오차(MAE) **6.9%p**, 5-Fold 교차검증 — 같은 공개 데이터(VISEM)를 쓴 기존 논문 7.31%p보다 낮음 |
+| 형태 | 학습 사진 시험 AUC 0.727 · 실제 영상 정상 판정 비율 **0.5% → 16.3%** |
+| 영상&nbsp;정규화 | 검출 **99.3% 유지** (CLAHE를 더하면 71.4%, 그레이스케일은 85.1%) |
+| 정자 탐지 | YOLO11 mAP@50 0.677 |
 
-## 📊 출력 보고서 예시 (CLI 버전)
+> [!WARNING]
+> **한계** — 16.3%는 정답 라벨로 잰 정확도가 아니라, WHO 기준에 비춰 비현실적이던 값이 현실 범위로 들어왔다는 뜻입니다. 공개 데이터(VISEM)로만 확인했고, 다른 현미경이나 병원 영상은 검증하지 않았습니다. 정자가 아주 적은 영상(10개 미만)은 분석 신뢰도가 낮습니다.
 
-```
-============================================================
-  🔬 AI 정자 분석 보고서
-============================================================
+## 5. 리뷰
 
-【 분석 품질 】
-  ✅ 신뢰도: 높음 (100점 / 100점)
+시험 점수가 가장 높은 모델이 실제 영상에서는 가장 틀릴 수 있어서, **모델은 실제로 쓰일 데이터로 확인해야 한다**는 것을 배웠습니다. 이 코드는 팀 프로젝트 SEED의 출발점이 되어, 팀이 단계별로 나눠 다시 다듬었습니다.
 
-────────────────────────────────────────────────────────────
-【 정자 운동성 분석 】  (탐지된 정자: 50개)
-────────────────────────────────────────────────────────────
+**다시 한다면** 여러 병원의 영상과 전문가 판정을 구해, 정상 판정 비율이 실제로 맞는지부터 확인하겠습니다.
 
-  앞으로 잘 나아가는 정자  (전진 운동성):   21.4%  ████
-  조금 움직이는 정자      (비전진 운동성): 26.2%  ░░░░░
-  움직이지 않는 정자      (비운동성):      52.4%  ··········
-  ─────────────────────────────────────────────
-  전체 움직이는 정자      (총 운동성):     47.6%
+## 코드와 실행
 
-  📋 WHO 기준 검토 결과
-     🔴 전진 운동성 21.4% — WHO 정상 기준보다 현저히 낮음
-     ✅ 총 운동성 47.6% — 정상 (기준 40% 이상)
-     ⚠️  비운동성 52.4% — 움직이지 않는 정자 비율이 높음
-
-────────────────────────────────────────────────────────────
-【 정자 형태 분석 】
-────────────────────────────────────────────────────────────
-
-  분석된 정자: 1677개  |  정상 형태: 139개 (8.3%)
-  ⚠️  머리    (두부)          이상  86.2%  █████████████████
-  ⚠️  첨체    (머리 앞부분)    이상  80.7%  ████████████████
-  ✅  공포    (머리 내 공간)   이상  31.2%  ██████
-  ✅  꼬리    (미부)          이상  18.8%  ███
-
-============================================================
-【 종합 판정 】
-============================================================
-  🔴 최종 판정: [전문의 상담 권고]
-  💬 정확한 진단을 위해 비뇨의학과 방문을 강력히 권고합니다.
-============================================================
-```
-
-웹 버전에서는 동일 정보가 **인터랙티브 차트와 친절한 설명**으로 표시됩니다.
-
----
-
-## 🚀 빠른 시작
-
-### 1. 환경 설정
+| 위치 | 내용 |
+|---|---|
+| [`src/`](src/) | 탐지 · 추적 · 운동성 · 형태 · WHO 해석 · 화질 검사 · 정규화, 전체 흐름(`pipeline.py`) |
+| [`webapp/`](webapp/) · [`app.py`](app.py) | Flask 웹 데모 (업로드 · 분석 작업 · 상태 조회 · 보고서) |
+| [`notebooks/`](notebooks/) | 데이터 준비부터 모델 학습까지 실험 기록 (01 ~ 16) |
+| [`docs/`](docs/) | 설계 · 성능 · 사용자 안내 · 운영 안내 · 화면 흐름 |
 
 ```bash
-# conda 가상환경 생성
-conda create -n sperm-ai python=3.10
-conda activate sperm-ai
-
-# PyTorch (CUDA 12.4)
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
-
-# 나머지 패키지
-pip install -r requirements.txt
+pip install -r requirements.txt   # PyTorch는 CUDA 버전에 맞게 따로 설치
+python app.py                     # http://localhost:5000
 ```
 
-### 2-A. 웹 데모 실행 (추천)
+학습한 모델 파일(`models/`)은 저장소에 없어, 받아서 바로 분석을 돌릴 수는 없습니다.
 
-```bash
-python app.py
-```
+## 더 보기
 
-브라우저에서 `http://localhost:5000` 접속 → 영상 업로드 → 자동 분석
-
-### 2-B. Python 코드로 직접 분석 (3줄)
-
-```python
-from src.pipeline import SpermAnalysisPipeline
-
-pipeline = SpermAnalysisPipeline()
-result   = pipeline.analyze('video.mp4')
-pipeline.print_report(result)
-```
-
----
-
-## 📁 프로젝트 구조
-
-```
-sperm-ai/
-├── app.py                       # Flask 진입점
-├── webapp/                      # 웹 애플리케이션
-│   ├── routes.py                #   API 라우트 (/api/analyze, /api/status)
-│   ├── tasks.py                 #   백그라운드 분석 작업 관리
-│   ├── templates/               #   Jinja2 HTML 템플릿
-│   │   ├── base.html
-│   │   ├── index.html           #     메인/업로드 페이지
-│   │   ├── analyzing.html       #     분석 진행 화면
-│   │   └── result.html          #     결과 보고서
-│   └── static/                  #   CSS / JS
-│       ├── css/style.css
-│       └── js/
-│           ├── upload.js
-│           ├── progress.js
-│           └── result.js
-│
-├── src/                         # AI 분석 코어
-│   ├── detector.py              #   SpermDetector (YOLO11)
-│   ├── tracker.py               #   SpermTracker (ByteTrack + CASA)
-│   ├── analyzer.py              #   MotilityAnalyzer (앙상블 회귀)
-│   ├── morphology.py            #   MorphologyAnalyzer (EfficientNet-B3)
-│   ├── interpreter.py           #   WHO 해석 + 신뢰도 + 종합 판정
-│   └── pipeline.py              #   SpermAnalysisPipeline (통합)
-│
-├── models/                      # 학습된 모델 (Git 미포함, 별도 다운로드)
-│   ├── yolo11_sperm_v2/                  #   YOLO11 탐지 모델
-│   ├── motility_ensemble.pkl             #   운동성 회귀 모델
-│   └── morphology_efficientnet_b3_v3.pt  #   형태 분류 모델 (v3)
-│
-├── notebooks/                   # 실험 기록 노트북 (01~16)
-├── docs/                        # 문서
-│   ├── architecture.md          #   시스템 설계
-│   └── performance.md           #   상세 성능 분석
-│
-├── README.md                    # 한국어
-├── README.en.md                 # English
-├── requirements.txt
-└── bytetrack_custom.yaml
-```
-
----
-
-## 🛠️ 기술 스택
-
-| 분류 | 기술 |
+| 문서 | 내용 |
 |---|---|
-| **백엔드** | Flask 3.0 / Werkzeug / Threading |
-| **프론트엔드** | HTML5 / CSS3 / Vanilla JavaScript (Canvas API) |
-| **AI 프레임워크** | PyTorch 2.6 / torchvision / scikit-learn |
-| **객체 탐지** | YOLO11 (ultralytics) |
-| **객체 추적** | ByteTrack (ultralytics 내장) |
-| **형태 분류** | EfficientNet-B3 (멀티태스크) |
-| **운동성 회귀** | Ridge + RandomForest 앙상블 |
-| **영상 처리** | OpenCV / NumPy |
-| **GPU 가속** | CUDA 12.4 / cuDNN |
-| **버전 관리** | Git / GitHub (main + feature 브랜치 워크플로우) |
+| [프로젝트 기록 전체](docs/프로젝트_기록.md) | 이전 README 전체 (구조 그림 · 보고서 예시 · 개발 단계 · 참고 문헌) |
+| [설계](docs/architecture.md) · [성능](docs/performance.md) | 시스템 구조와 모델별 성능 |
+| [사용자 안내](docs/USER_GUIDE.md) · [운영 안내](docs/ADMIN_GUIDE.md) · [화면 흐름](docs/SCENARIOS.md) | 쓰는 법과 운영 방법 |
+| [SEED](https://github.com/MoriochoRadio/seed-project) | 이 코드를 바탕으로 이어 간 5인 팀 프로젝트 |
 
----
-
-## 🔬 사용 데이터셋
-
-| 데이터셋 | 참가자 | 용도 | 특징 |
-|---|---|---|---|
-| VISEM-Tracking | 20명 | YOLO11 학습 | 바운딩박스 + 추적ID |
-| VISEM 원본 | 85명 | 회귀 모델 학습 | 영상 + 운동성 CSV |
-| MHSMA | 235명 (1,540장) | 형태 모델 학습 | 4부위 정상/비정상 레이블 |
-
----
-
-## ⚙️ 개발 환경
-
-| 항목 | 스펙 |
-|---|---|
-| OS | Windows 11 |
-| GPU | NVIDIA RTX 3080 Ti Laptop (16GB VRAM) |
-| RAM | 32GB |
-| CPU | Intel i7-12800HX |
-| Python | 3.10 |
-| PyTorch | 2.6.0 + CUDA 12.4 |
-
----
-
-## 📈 개발 로드맵
-
-```
-Phase 1  ✅ 완료   운동성 분석 (MAE 6.9%p, 논문 초과)              v1.0.0
-Phase 2  ✅ 완료   CASA 키네마틱 (VCL/VSL/VAP/LIN/STR/WOB/ALH)      v1.1.0
-Phase 3  ✅ 완료   형태 분석 (EfficientNet-B3, AUC 0.727)          v1.2.0
-Phase 4  ✅ 완료   AI-CASA 통합 보고서 (일반인 친화적)              v1.3.0
-Phase 5  ✅ 완료   Flask 웹 데모 (인터랙티브 보고서)                v1.4.0
-Phase 6  ✅ 완료   문서화 (사용자/운영 가이드 · 시나리오)
-Phase 7  ✅ 완료   형태 도메인 적응 연구 (품질 인식 정규화 + VisemStyleAugment)
-Phase 8  ✅ 완료   학술 논문 작성·발표 (KKITS 2026)  ← 연구 성과
-Phase 9  🔜 예정   다기관 임상 데이터 검증 · 일반화 검증
-```
-
----
-
-## 🏷️ Releases
-
-| 버전 | 주요 내용 |
-|---|---|
-| **v1.4.0** | Flask 웹 데모 + 인터랙티브 보고서 (일반인/전문가 모드) |
-| v1.3.0 | 일반인 친화적 보고서 + 종합 판정 시스템 |
-| v1.2.0 | Phase 3 형태 분석 (EfficientNet-B3 v3) 통합 |
-| v1.1.0 | Phase 2 CASA 키네마틱 7종 추가 |
-| v1.0.0 | Phase 1 운동성 분석 (논문 초과 달성) |
-
----
-
-## ⚠️ 주의사항 및 한계
-
-- 이 시스템은 **의학적 진단 도구가 아닙니다**
-- 형태 분석은 MHSMA(염색)↔VISEM(비염색) **도메인 차이**로 비정상 비율이 다소 과대 측정될 수 있음
-- VISEM 데이터셋 환경에 최적화되어 있어 다른 현미경 기종에서는 성능이 달라질 수 있음
-- 정자 농도가 매우 낮은 샘플(N < 10)은 분석 신뢰도가 낮음
-- 최종 판단은 반드시 **전문 의료진**에게 받으시기 바랍니다
-
----
-
-## 📚 참고 문헌
-
-```bibtex
-@inproceedings{kim2026casa,
-  author    = {Kim, Tae-Kyoung and Her, Yong-Do},
-  title     = {Practical Domain Adaptation for Computer-Aided Sperm Analysis:
-               Quality-Aware Video Normalization and Augmentation-Based
-               Morphology Classification},
-  booktitle = {Proceedings of Conference on Knowledge Information Technology
-               and Systems (KKITS)},
-  volume    = {20},
-  number    = {1},
-  year      = {2026},
-  publisher = {KKITS}
-}
-
-@article{thambawita2023visem,
-  author  = {Thambawita, Vajira and Hicks, Steven A. and others},
-  title   = {VISEM-Tracking, a human spermatozoa tracking dataset},
-  journal = {Scientific Data},
-  year    = {2023},
-  doi     = {10.1038/s41597-023-02173-4}
-}
-
-@article{ottl2022motilitai,
-  author  = {Ottl, Sandra and Amiriparian, Shahin and others},
-  title   = {motilitAI: A machine learning framework for automatic
-             prediction of human sperm motility},
-  journal = {iScience},
-  year    = {2022},
-  doi     = {10.1016/j.isci.2022.104644}
-}
-
-@article{javadi2019mhsma,
-  author  = {Javadi, Shahin and Mirroshandel, Seyed Abolghasem},
-  title   = {A novel deep learning method for automatic assessment
-             of human sperm images},
-  journal = {Computers in Biology and Medicine},
-  year    = {2019},
-  doi     = {10.1016/j.compbiomed.2019.04.030}
-}
-
-@manual{who2021,
-  title  = {WHO laboratory manual for the examination and
-            processing of human semen, Sixth Edition},
-  author = {{World Health Organization}},
-  year   = {2021}
-}
-```
-
----
-
-## 📝 라이선스
-
-이 프로젝트는 MIT 라이선스를 따릅니다. 자세한 내용은 [LICENSE](LICENSE) 파일을 참고하세요.
-
----
-
-*1인 개인 프로젝트 · 2026 · 형태 도메인 적응 연구는 [KKITS 2026 논문](#-연구-성과-및-논문)으로,*
-*이 베이스라인은 팀 프로젝트 [SEED](https://github.com/MoriochoRadio/seed-project)로 이어졌습니다.*
-*문의: [GitHub Issues](https://github.com/MoriochoRadio/sperm-ai/issues)*
+<sub>논문: 김태경, 허용도, 「컴퓨터 보조 정자 분석을 위한 실용적 도메인 적응: 품질 인식 영상 정규화 및 증강 기반 형태 분류」, KKITS 2026, Vol. 20, No. 1<br>데이터: VISEM · VISEM-Tracking (Thambawita 외, 2023), MHSMA (Javadi & Mirroshandel, 2019) · 기준: WHO 정액 검사 매뉴얼 6판 (2021) · MIT License</sub>

@@ -1,478 +1,135 @@
-# 🔬 AI-CASA: AI-Based Comprehensive Sperm Analysis System
+<img src="docs/readme/banner_en.png" width="100%" alt="sperm-ai — AI-CASA sperm microscope video analysis. Solo research, April–May 2026, KKITS 2026 first-author paper, base of team project SEED. Detections 99.3% kept after video normalization, normal rate on real microscope video 0.5% to 16.3%, motility error 6.9%p">
 
-**🌐 Language:** [한국어](README.md) | **English**
+<div align="center">
 
-> A pre-clinical assistive analysis system that takes a sperm microscopy video and
-> automatically analyzes **motility · movement patterns · morphology**, producing
-> explainable, WHO-standard-based results.
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.6-EE4C2C?logo=pytorch&logoColor=white) ![YOLO11](https://img.shields.io/badge/YOLO11-ByteTrack-111F68) ![Flask](https://img.shields.io/badge/Flask-web_demo-000000?logo=flask&logoColor=white) ![Paper](https://img.shields.io/badge/paper-KKITS_2026_first_author-555555)
 
-[![Python](https://img.shields.io/badge/Python-3.10-blue)](https://python.org)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0-orange)](https://pytorch.org)
-[![YOLO](https://img.shields.io/badge/YOLO-11-darkgreen)](https://ultralytics.com)
-[![Flask](https://img.shields.io/badge/Flask-3.0-black)](https://flask.palletsprojects.com)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-5%20Complete-brightgreen)]()
-[![Demo](https://img.shields.io/badge/Demo-Live-2DD4BF)]()
-[![Version](https://img.shields.io/badge/Version-v1.4.0-blueviolet)]()
-[![Paper](https://img.shields.io/badge/Paper-KKITS%202026-b31b1b)]()
+[한국어](README.md) | **English**
 
----
+</div>
 
-## 📌 Overview
+> [!IMPORTANT]
+> Solo personal research. This is not a medical diagnostic tool but an assistive analysis for reference before a hospital visit, trained and checked on public data only. The trained model files are not in this repository.
 
-With just a single **sperm microscopy video**, this project automatically performs:
+## At a glance
 
-1. Frame-by-frame sperm detection with **YOLO11**
-2. Sperm trajectory tracking with **ByteTrack**
-3. Motility prediction with an **ensemble regression model**
-4. **CASA kinematics** (VCL, VSL, VAP, LIN, STR, WOB, ALH) computation
-5. Sperm morphology classification with **EfficientNet-B3** (head / acrosome / vacuole / tail)
-6. Comprehensive interpretation and explainable reporting based on the **WHO 6th Edition** criteria
-7. A **Flask web demo** where anyone can upload a video and view interactive results
+<table>
+<tr><th width="130" align="left">Intent</th><td>Without dedicated equipment, analyze sperm motility and morphology from a single microscope video and explain the judgment and its basis against WHO criteria</td></tr>
+<tr><th align="left">Period · Team</th><td>Apr – May 2026 · solo · the morphology research was presented as a paper at the KKITS conference in Jul 2026 (first author)</td></tr>
+<tr><th align="left">Stack</th><td>Python · PyTorch · YOLO11 · ByteTrack · EfficientNet-B3 · scikit-learn · OpenCV · Flask</td></tr>
+<tr><th align="left">My role</th><td><b>Everything (detection · tracking · motility · morphology · WHO interpretation · web demo), plus the domain-gap research on morphology and the paper</b></td></tr>
+<tr><th align="left">Key results</th><td><b>99.3% of detections kept</b> after video normalization (adding color correction drops it to 71.4%)<br>Normal rate on real microscope video <b>0.5% → 16.3%</b> (into the WHO range of 4% or more)<br>Motility prediction error <b>6.9%p</b> — lower than a prior paper on the same public data (7.31%p)<br>Team project <a href="https://github.com/MoriochoRadio/seed-project">SEED</a> continued from this code</td></tr>
+</table>
 
-> 🧑‍🔬 This is a **solo personal project**. After building this system as a baseline,
-> I focused my research on the **domain adaptation** aspect of morphology analysis and
-> developed it into an **academic paper (KKITS 2026)**. This baseline later evolved into
-> the team project [**SEED**](https://github.com/MoriochoRadio/seed-project).
-> For the research and paper, see [**Research & Publication**](#-research--publication) below.
+<p align="center">
+<a href="#1-why-we-built-it">Why we built it</a> ·
+<a href="#2-what-it-does">What it does</a> ·
+<a href="#3-how-we-built-it">How we built it</a> ·
+<a href="#4-results-and-limits">Results and limits</a> ·
+<a href="#5-review">Review</a> ·
+<a href="#code-and-running-it">Code and running it</a>
+</p>
 
-> ⚠️ This system is **not** a medical diagnostic tool. It is an assistive analysis tool
-> for reference before visiting a clinic.
+## 1. Why we built it
 
----
+CASA, which measures sperm motility automatically, needs dedicated equipment and trained staff, and morphology is tested separately. Results are mostly numbers, so the person tested finds them hard to read.
 
-## ⚡ What Makes AI-CASA Different
-
-Core value compared to conventional CASA systems:
-
-| Aspect | Conventional CASA | **AI-CASA (this system)** |
+| Problem | Today | This project |
 |---|---|---|
-| **Equipment** | Dedicated hardware (tens of thousands of USD) | **Only a standard microscopy video needed** |
-| **Analysis scope** | Mostly motility (morphology tested separately) | **Motility + kinematics + morphology, integrated** |
-| **Personnel** | Trained technicians required | **Automated AI analysis** |
-| **Interpretation** | Numbers-heavy, hard to interpret | **Layperson / expert mode toggle** |
-| **Analysis time** | Time-consuming manual review | **Immediate results (within minutes)** |
-| **Accessibility** | Limited to clinics/labs | **Any web browser, anywhere** |
-| **Transparency** | Black box | **AI confidence + explicit decision rationale** |
+| **Equipment** | Requires a dedicated CASA system | Analyzes a single ordinary microscope video |
+| **Scope** | Mostly motility; morphology tested separately | Motility · movement patterns · morphology at once |
+| **Reading&nbsp;results** | Numbers only, hard to interpret | Judgment and reasons in sentences per WHO criteria, with lay and expert views |
 
----
+## 2. What it does
 
-## 🏆 Key Results
+After a video is uploaded, it first checks the video quality (grades S – F; F is rejected) and unifies the specs, then finds and follows sperm, analyzes motility and morphology, and produces a judgment report.
 
-| Metric | This system | Reference |
-|---|---|---|
-| Motility MAE (5-Fold CV) | **6.9 %p** | motilitAI 7.31 %p |
-| YOLO11 mAP50 | **0.677** | ~0.65 (YOLOv5l) |
-| Morphology AUC (mean, MHSMA) | **0.727** | — |
-| **VISEM normal morphology rate** (domain adaptation) | **0.5% → 16.3%** (32× ↑) | paper contribution |
-| **Detection count retention after normalization** | **99.3%** | avoids −28.6% from pixel transforms |
-| Decision-direction accuracy | **75~100%** | — |
+<img src="docs/readme/screens_en.png" width="100%" alt="Web demo screens (Korean UI). Left: the first screen (AI analyzes sperm microscope video automatically) and the analysis steps (detection, tracking, motility, morphology, report). Right: the analysis-in-progress screen with progress bar and five steps">
 
-> Motility analysis surpasses the best published performance on the same dataset (VISEM),
-> and the **domain adaptation** of morphology analysis is documented in a separate paper (KKITS 2026).
+The report contains the overall judgment (normal · some caution · see a specialist · retest needed), three motility groups with a WHO check, 7 movement-pattern metrics (VCL · VSL, etc.), abnormality rates for 4 parts of the sperm, and the limits of each model.
 
----
+| User | What they can do |
+|---|---|
+| **Someone checking before a hospital visit** | See the judgment and reasons in plain words in the lay view |
+| **Lab · research staff** | See motility figures and movement-pattern metrics in the expert view |
 
-## 📄 Research & Publication
+## 3. How we built it
 
-Beyond implementation, this project investigated the **domain gap** problem in morphology
-analysis in depth and developed it into an academic paper.
-
-> **Practical Domain Adaptation for Computer-Aided Sperm Analysis:**
-> **Quality-Aware Video Normalization and Augmentation-Based Morphology Classification**
->
-> Tae-Kyoung Kim, Yong-Do Her · Department of Medical IT Engineering, Konyang University
-> *Proceedings of KKITS (Conference on Knowledge Information Technology and Systems)*, Vol. 20, No. 1, 2026
-
-### 🎯 Problem — Domain gap between training set and clinical video
-
-The morphology classifier is trained on **MHSMA** (stained phase-contrast crops), but the
-actual target, **VISEM** (unstained microscopy video), differs substantially in visual
-characteristics. Even a model that excels on the benchmark (v2, MHSMA AUC 0.800) produced an
-unrealistic **0.5%** normal morphology rate on VISEM.
-
-### 🧩 Contribution 1 — Quality-aware video normalization
-
-- Grades videos into S/A/B/C/F using six quality dimensions (resolution, frame rate,
-  duration, stability, brightness, sharpness); F-grade videos are rejected.
-- Applies **spec unification only (640×480 · 50 fps · 30 s)** and **excludes pixel-level
-  transforms** such as CLAHE and grayscale.
-- Because it does not disturb the pixel distribution the pretrained YOLO11 expects, it
-  **retains 99.3% of detections** (avoiding the −28.6% detection drop from CLAHE and
-  −14.9% from grayscale).
-
-### 🧬 Contribution 2 — VisemStyleAugment (train-time domain augmentation)
-
-- During training, stochastically applies motion blur, Gaussian noise, low resolution,
-  CLAHE contrast, and intensity inversion to simulate the VISEM style.
-- Removes fragmentary positional cues such as the Halo effect so the model **learns
-  morphology itself**, with **zero additional inference cost**.
-- Improves the VISEM normal morphology rate **0.5% → 16.3% (32×)**; all 4 VISEM
-  participants meet the WHO criterion (≥4%).
-
-### 📊 Model variant comparison (EfficientNet-B3, MHSMA 1,540 images)
-
-| Model | Key configuration | MHSMA mean AUC | VISEM normal rate |
-|---|---|---|---|
-| v1 | BCE Loss | 0.752 | 0.5% |
-| v2 | Focal Loss + WeightedSampler | **0.800** | 0.5% |
-| **v3 (adopted)** | v2 + **VisemStyleAugment** | 0.727 | **16.3%** |
-| v4 | v3 + strong augmentation | 0.714 | 18.2% |
-
-> This shows that a high benchmark score (v2) does not guarantee real-world validity.
-> **v3 was adopted** as the final model: it meets the WHO criterion while retaining the
-> higher benchmark performance among the qualifying variants.
-
-### 🔬 Five domain adaptation methods attempted
-
-Pseudo-labeling (failed — confirmation bias) · geometric measurement (failed —
-overestimation) · TTA (reaches 28.4% but 11× inference time) · ensemble v2+v3 (pulled
-toward v2, 0.9%) · **VisemStyleAugment (16.3%, adopted at no extra cost)** — documented as
-practical insights for future CASA research.
-
----
-
-## 🏗️ System Architecture
-
-```
-User (browser)
-        │
-        │  video upload
-        ▼
-┌─────────────────────────────┐
-│       Flask Web Server      │  app.py
-│       (webapp/routes.py)    │  → API endpoints
-└─────────────────────────────┘
-        │
-        │  background analysis (threading)
-        ▼
-┌─────────────────────────────┐
-│       SpermDetector         │  YOLO11 sperm detection
-│       (detector.py)         │  → estimates total sperm count N
-└─────────────────────────────┘
-        │
-        ▼
-┌─────────────────────────────┐
-│       SpermTracker          │  ByteTrack sperm tracking
-│       (tracker.py)          │  → trajectories + CASA kinematics
-└─────────────────────────────┘
-        │
-        ├──────────────────────────────────┐
-        ▼                                  ▼
-┌──────────────────────┐     ┌──────────────────────────┐
-│  MotilityAnalyzer    │     │   MorphologyAnalyzer     │
-│  (analyzer.py)       │     │   (morphology.py)        │
-│  Ridge+RF ensemble   │     │   EfficientNet-B3 v3     │
-│  → motility % pred.  │     │   → normal/abnormal      │
-└──────────────────────┘     └──────────────────────────┘
-        │                                  │
-        └──────────────┬───────────────────┘
-                       ▼
-         ┌─────────────────────────┐
-         │     interpreter.py      │
-         │  WHO 6th Ed. reasoning  │
-         │  → verdict + confidence │
-         └─────────────────────────┘
-                       │
-                       ▼
-         📋 Interactive web report
-         (layperson / expert toggle)
+```mermaid
+flowchart LR
+    U[Upload video] --> Q[Quality check · spec unification<br/>grades S – F]
+    Q --> D[Sperm detection<br/>YOLO11]
+    D --> T[Sperm tracking<br/>ByteTrack]
+    T --> M1[Motility prediction<br/>Ridge + RF]
+    T --> K[7 movement metrics<br/>VCL · VSL, etc.]
+    D --> M2[Morphology classification<br/>EfficientNet-B3 + quality augmentation]
+    M1 --> W[WHO 6th ed. interpretation<br/>judgment · reasons · confidence]
+    K --> W
+    M2 --> W
+    W --> R[Web report<br/>lay · expert views]
+    classDef mine fill:#FFFFFF,stroke:#C8322B,stroke-width:3px,color:#C8322B
+    classDef plain fill:#FFFFFF,stroke:#9AA0A8,stroke-width:1px,color:#2B3038
+    class Q,M2 mine
+    class U,D,T,M1,K,W,R plain
 ```
 
----
+<p align="center"><sub>I built every step alone; the thick red borders mark the two parts written up in the paper</sub></p>
 
-## 🎨 Web Demo Highlights
+### What I did
 
-### Main page
-- Drag-and-drop video upload
-- MP4 / AVI / MOV formats (up to 500 MB)
-- Preview of the 5-stage analysis pipeline
+- **Trained three models**: sperm detection (VISEM-Tracking, 20 participants), motility prediction (VISEM, 85 participants' videos and motility records), morphology classification (MHSMA, 1,540 images)
+- **Connected the analysis**: computed movement metrics from detection and tracking, and combined the three models' results against WHO 6th edition criteria into a judgment with reasons
+- **Web demo**: Flask upload validation, background analysis jobs, a status API and the report screen
 
-### Analysis progress screen
-- Real-time progress + 5-stage visualization
-- Per-stage model display (YOLO11, ByteTrack, Ridge+RF, EfficientNet-B3, WHO)
-- Typically 30 s – 3 min
+<img src="docs/readme/paper_en.png" width="100%" alt="Paper results. Left: detections kept after normalization — spec only 99.3%, adding grayscale 85.1%, adding CLAHE contrast 71.4%. Right: still-photo test AUC and real-video normal rate per morphology model — v1 0.752 and 0.5%, v2 0.800 and 0.5%, v3 (adopted) 0.727 and 16.3%, v4 0.714 and 18.2%, with a WHO 4% line">
 
-### Result report (core)
-- **Overall verdict banner** — normal / some caution / specialist consultation advised / re-test needed
-- **Mode toggle** — layperson (friendly explanation) ↔ expert (numbers-focused)
-- **AI confidence box** — transparent disclosure of each model's validation results and limitations
-- **Motility analysis** — donut chart + bar graph + WHO criteria review
-- **CASA kinematics** — 7 parameters (velocity + movement patterns)
-- **Morphology analysis** — abnormality rates for 4 parts (head / acrosome / vacuole / tail)
-- **Decision rationale** — item-by-item explanation of why the verdict was reached
+<table>
+<tr><th width="90" align="left">Situation</th><td>The morphology model that scored best on still training photos (MHSMA, AUC 0.800) judged only <b>0.5%</b> of sperm normal on real microscope video (VISEM), calling almost all of them abnormal (the WHO threshold is 4% or more).</td></tr>
+<tr><th align="left">Action</th><td>① I unified only the video resolution, frame rate and length, leaving colors untouched, because color correction made the video differ from what the detector learned and cut detections.<br>② I retrained after making the training photos look like real video (blur, noise, low resolution, etc.). I compared five methods; one reached 28.4% but made analysis 11 times slower, so I did not choose it.</td></tr>
+<tr><th align="left">Result</th><td><b>99.3% of detections kept</b> and a normal rate of <b>16.3%</b> (about 32×), with no added analysis time. I presented this as a first-author paper at the KKITS 2026 conference.</td></tr>
+</table>
 
-> 🎨 Dark navy + teal medical-domain design / printable
+## 4. Results and limits
 
----
+| Item | Result |
+|---|---|
+| Motility | Prediction error (MAE) **6.9%p**, 5-fold cross-validation — lower than a prior paper on the same public data (VISEM), 7.31%p |
+| Morphology | Still-photo test AUC 0.727 · normal rate on real video **0.5% → 16.3%** |
+| Video&nbsp;normalization | **99.3% of detections kept** (71.4% with CLAHE added, 85.1% with grayscale) |
+| Sperm detection | YOLO11 mAP@50 0.677 |
 
-## 📊 Sample Output Report (CLI version)
+> [!WARNING]
+> **Limits** — 16.3% is not an accuracy measured against ground-truth labels; it means a value that was unrealistic under WHO criteria moved into a realistic range. It was checked only on public data (VISEM), not on other microscopes or hospital videos. Videos with very few sperm (under 10) give low-confidence results.
 
-```
-============================================================
-  🔬 AI Sperm Analysis Report
-============================================================
+## 5. Review
 
-[ Analysis Quality ]
-  ✅ Confidence: High (100 / 100)
+The model with the best test score can be the most wrong on real video, so I learned that **a model must be checked on the data it will actually be used on**. This code became the starting point of the team project SEED, where the team split it into stages and refined it.
 
-────────────────────────────────────────────────────────────
-[ Sperm Motility Analysis ]  (detected sperm: 50)
-────────────────────────────────────────────────────────────
+**If I did it again**, I would first gather videos and expert judgments from several hospitals to check whether the normal rate is actually right.
 
-  Progressively motile   (progressive):      21.4%  ████
-  Slightly moving        (non-progressive):  26.2%  ░░░░░
-  Immotile               (immotile):         52.4%  ··········
-  ─────────────────────────────────────────────
-  Total motile           (total motility):   47.6%
+## Code and running it
 
-  📋 WHO Criteria Review
-     🔴 Progressive motility 21.4% — well below the WHO normal threshold
-     ✅ Total motility 47.6% — normal (threshold ≥ 40%)
-     ⚠️  Immotile 52.4% — high proportion of non-moving sperm
-
-────────────────────────────────────────────────────────────
-[ Sperm Morphology Analysis ]
-────────────────────────────────────────────────────────────
-
-  Analyzed sperm: 1677  |  Normal morphology: 139 (8.3%)
-  ⚠️  Head       (head)             abnormal  86.2%  █████████████████
-  ⚠️  Acrosome   (front of head)    abnormal  80.7%  ████████████████
-  ✅  Vacuole    (space in head)    abnormal  31.2%  ██████
-  ✅  Tail       (tail)             abnormal  18.8%  ███
-
-============================================================
-[ Overall Verdict ]
-============================================================
-  🔴 Final verdict: [Specialist consultation advised]
-  💬 A urology visit is strongly recommended for an accurate diagnosis.
-============================================================
-```
-
-In the web version, the same information is shown as **interactive charts with friendly explanations**.
-
----
-
-## 🚀 Quick Start
-
-### 1. Environment setup
+| Location | Contents |
+|---|---|
+| [`src/`](src/) | Detection · tracking · motility · morphology · WHO interpretation · quality check · normalization, and the full flow (`pipeline.py`) |
+| [`webapp/`](webapp/) · [`app.py`](app.py) | Flask web demo (upload · analysis jobs · status · report) |
+| [`notebooks/`](notebooks/) | Experiment notebooks from data preparation to model training (01 – 16) |
+| [`docs/`](docs/) | Design · performance · user guide · admin guide · screen flows |
 
 ```bash
-# create conda virtual environment
-conda create -n sperm-ai python=3.10
-conda activate sperm-ai
-
-# PyTorch (CUDA 12.4)
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
-
-# remaining packages
-pip install -r requirements.txt
+pip install -r requirements.txt   # install PyTorch separately for your CUDA version
+python app.py                     # http://localhost:5000
 ```
 
-### 2-A. Run the web demo (recommended)
+The trained model files (`models/`) are not in this repository, so analysis cannot be run right after cloning.
 
-```bash
-python app.py
-```
+## More
 
-Open `http://localhost:5000` in your browser → upload a video → automatic analysis.
-
-### 2-B. Analyze directly from Python (3 lines)
-
-```python
-from src.pipeline import SpermAnalysisPipeline
-
-pipeline = SpermAnalysisPipeline()
-result   = pipeline.analyze('video.mp4')
-pipeline.print_report(result)
-```
-
----
-
-## 📁 Project Structure
-
-```
-sperm-ai/
-├── app.py                       # Flask entry point
-├── webapp/                      # web application
-│   ├── routes.py                #   API routes (/api/analyze, /api/status)
-│   ├── tasks.py                 #   background analysis task management
-│   ├── templates/               #   Jinja2 HTML templates
-│   │   ├── base.html
-│   │   ├── index.html           #     main/upload page
-│   │   ├── analyzing.html       #     analysis progress screen
-│   │   └── result.html          #     result report
-│   └── static/                  #   CSS / JS
-│       ├── css/style.css
-│       └── js/
-│           ├── upload.js
-│           ├── progress.js
-│           └── result.js
-│
-├── src/                         # AI analysis core
-│   ├── detector.py              #   SpermDetector (YOLO11)
-│   ├── tracker.py               #   SpermTracker (ByteTrack + CASA)
-│   ├── analyzer.py              #   MotilityAnalyzer (ensemble regression)
-│   ├── morphology.py            #   MorphologyAnalyzer (EfficientNet-B3)
-│   ├── interpreter.py           #   WHO interpretation + confidence + verdict
-│   └── pipeline.py              #   SpermAnalysisPipeline (integration)
-│
-├── models/                      # trained models (not in Git, download separately)
-│   ├── yolo11_sperm_v2/                  #   YOLO11 detection model
-│   ├── motility_ensemble.pkl             #   motility regression model
-│   └── morphology_efficientnet_b3_v3.pt  #   morphology classifier (v3)
-│
-├── notebooks/                   # experiment notebooks (01~16)
-├── docs/                        # documentation
-│   ├── architecture.md          #   system design
-│   └── performance.md           #   detailed performance analysis
-│
-├── README.md                    # Korean
-├── README.en.md                 # English (this file)
-├── requirements.txt
-└── bytetrack_custom.yaml
-```
-
----
-
-## 🛠️ Tech Stack
-
-| Category | Technology |
+| Document | Contents |
 |---|---|
-| **Backend** | Flask 3.0 / Werkzeug / Threading |
-| **Frontend** | HTML5 / CSS3 / Vanilla JavaScript (Canvas API) |
-| **AI framework** | PyTorch 2.6 / torchvision / scikit-learn |
-| **Object detection** | YOLO11 (ultralytics) |
-| **Object tracking** | ByteTrack (built into ultralytics) |
-| **Morphology classification** | EfficientNet-B3 (multi-task) |
-| **Motility regression** | Ridge + RandomForest ensemble |
-| **Video processing** | OpenCV / NumPy |
-| **GPU acceleration** | CUDA 12.4 / cuDNN |
-| **Version control** | Git / GitHub (main + feature branch workflow) |
+| [Full&nbsp;project&nbsp;notes](docs/project-notes.en.md) | The entire previous README (architecture diagram · report example · development phases · references) |
+| [Design](docs/architecture.md) · [Performance](docs/performance.md) | System structure and per-model performance |
+| [User&nbsp;guide](docs/USER_GUIDE.md) · [Admin&nbsp;guide](docs/ADMIN_GUIDE.md) · [Screen&nbsp;flows](docs/SCENARIOS.md) | How to use and operate it |
+| [SEED](https://github.com/MoriochoRadio/seed-project) | The 5-person team project that continued from this code |
 
----
-
-## 🔬 Datasets Used
-
-| Dataset | Participants | Purpose | Notes |
-|---|---|---|---|
-| VISEM-Tracking | 20 | YOLO11 training | bounding boxes + tracking IDs |
-| VISEM (original) | 85 | regression model training | video + motility CSV |
-| MHSMA | 235 (1,540 images) | morphology model training | normal/abnormal labels for 4 parts |
-
----
-
-## ⚙️ Development Environment
-
-| Item | Spec |
-|---|---|
-| OS | Windows 11 |
-| GPU | NVIDIA RTX 3080 Ti Laptop (16GB VRAM) |
-| RAM | 32GB |
-| CPU | Intel i7-12800HX |
-| Python | 3.10 |
-| PyTorch | 2.6.0 + CUDA 12.4 |
-
----
-
-## 📈 Development Roadmap
-
-```
-Phase 1  ✅ Done   Motility analysis (MAE 6.9%p, surpasses paper)          v1.0.0
-Phase 2  ✅ Done   CASA kinematics (VCL/VSL/VAP/LIN/STR/WOB/ALH)            v1.1.0
-Phase 3  ✅ Done   Morphology analysis (EfficientNet-B3, AUC 0.727)        v1.2.0
-Phase 4  ✅ Done   AI-CASA integrated report (layperson-friendly)          v1.3.0
-Phase 5  ✅ Done   Flask web demo (interactive report)                     v1.4.0
-Phase 6  ✅ Done   Documentation (user/admin guides · scenarios)
-Phase 7  ✅ Done   Morphology domain adaptation research
-                   (quality-aware normalization + VisemStyleAugment)
-Phase 8  ✅ Done   Academic paper writing & presentation (KKITS 2026)  ← research outcome
-Phase 9  🔜 Planned Multi-center clinical data validation · generalization
-```
-
----
-
-## 🏷️ Releases
-
-| Version | Highlights |
-|---|---|
-| **v1.4.0** | Flask web demo + interactive report (layperson/expert modes) |
-| v1.3.0 | Layperson-friendly report + overall verdict system |
-| v1.2.0 | Phase 3 morphology analysis (EfficientNet-B3 v3) integration |
-| v1.1.0 | Phase 2 CASA kinematics (7 metrics) added |
-| v1.0.0 | Phase 1 motility analysis (surpasses paper) |
-
----
-
-## ⚠️ Notes & Limitations
-
-- This system is **not a medical diagnostic tool**.
-- Morphology analysis may somewhat overestimate abnormality rates due to the **domain gap**
-  between MHSMA (stained) and VISEM (unstained).
-- It is optimized for the VISEM dataset environment; performance may vary on other microscope models.
-- Analysis confidence is low for very low-concentration samples (N < 10).
-- Always seek a final judgment from **qualified medical professionals**.
-
----
-
-## 📚 References
-
-```bibtex
-@inproceedings{kim2026casa,
-  author    = {Kim, Tae-Kyoung and Her, Yong-Do},
-  title     = {Practical Domain Adaptation for Computer-Aided Sperm Analysis:
-               Quality-Aware Video Normalization and Augmentation-Based
-               Morphology Classification},
-  booktitle = {Proceedings of Conference on Knowledge Information Technology
-               and Systems (KKITS)},
-  volume    = {20},
-  number    = {1},
-  year      = {2026},
-  publisher = {KKITS}
-}
-
-@article{thambawita2023visem,
-  author  = {Thambawita, Vajira and Hicks, Steven A. and others},
-  title   = {VISEM-Tracking, a human spermatozoa tracking dataset},
-  journal = {Scientific Data},
-  year    = {2023},
-  doi     = {10.1038/s41597-023-02173-4}
-}
-
-@article{ottl2022motilitai,
-  author  = {Ottl, Sandra and Amiriparian, Shahin and others},
-  title   = {motilitAI: A machine learning framework for automatic
-             prediction of human sperm motility},
-  journal = {iScience},
-  year    = {2022},
-  doi     = {10.1016/j.isci.2022.104644}
-}
-
-@article{javadi2019mhsma,
-  author  = {Javadi, Shahin and Mirroshandel, Seyed Abolghasem},
-  title   = {A novel deep learning method for automatic assessment
-             of human sperm images},
-  journal = {Computers in Biology and Medicine},
-  year    = {2019},
-  doi     = {10.1016/j.compbiomed.2019.04.030}
-}
-
-@manual{who2021,
-  title  = {WHO laboratory manual for the examination and
-            processing of human semen, Sixth Edition},
-  author = {{World Health Organization}},
-  year   = {2021}
-}
-```
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
----
-
-*Solo personal project · 2026 · The morphology domain adaptation research became the [KKITS 2026 paper](#-research--publication),*
-*and this baseline evolved into the team project [SEED](https://github.com/MoriochoRadio/seed-project).*
-*Contact: [GitHub Issues](https://github.com/MoriochoRadio/sperm-ai/issues)*
+<sub>Paper: Taekyoung Kim, Yong-Do Her, "Practical Domain Adaptation for Computer-Aided Sperm Analysis: Quality-Aware Video Normalization and Augmentation-Based Morphology Classification," KKITS 2026, Vol. 20, No. 1<br>Data: VISEM · VISEM-Tracking (Thambawita et al., 2023), MHSMA (Javadi & Mirroshandel, 2019) · Criteria: WHO laboratory manual, 6th edition (2021) · MIT License</sub>
