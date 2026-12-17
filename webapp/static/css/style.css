@@ -328,6 +328,10 @@ a {
     margin-top: 24px;
 }
 
+.file-info[hidden] {
+    display: none !important;
+}
+
 .file-icon {
     font-size: 32px;
 }
